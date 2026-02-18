@@ -1,0 +1,26 @@
+{
+  "name": "javelina-dns-map-runner",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "project:init": "npm install && npm run services:start",
+    "services:start": "bash ./scripts/services-start.sh",
+    "services:stop": "bash ./scripts/services-stop.sh",
+    "repo:create": "bash ./scripts/repo-create-and-push.sh",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "d3-geo": "^3.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-legacy": "^5.0.0",
+    "vite": "^5.4.14"
+  }
+}

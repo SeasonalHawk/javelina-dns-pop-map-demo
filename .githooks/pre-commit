@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_files="$(git diff --cached --name-only --diff-filter=ACMR)"
+if [[ -z "$staged_files" ]]; then
+  exit 0
+fi
+
+is_non_doc_change=0
+docs_updated=0
+
+while IFS= read -r file; do
+  case "$file" in
+    README.md|docs/*|.github/*|LICENSE|CONTRIBUTING.md|SECURITY.md|CODE_OF_CONDUCT.md)
+      ;;
+    *)
+      is_non_doc_change=1
+      ;;
+  esac
+
+  case "$file" in
+    README.md|docs/PROJECT_NOTES.md|docs/CHANGELOG.md|docs/REPOSITORY_OVERVIEW.md)
+      docs_updated=1
+      ;;
+  esac
+done <<<"$staged_files"
+
+if [[ "$is_non_doc_change" -eq 1 && "$docs_updated" -eq 0 ]]; then
+  echo "Commit blocked: code/config changes require documentation updates." >&2
+  echo "Stage at least one of: README.md, docs/PROJECT_NOTES.md, docs/CHANGELOG.md, docs/REPOSITORY_OVERVIEW.md" >&2
+  exit 1
+fi
+
+comment_errors=0
+while IFS= read -r file; do
+  comment_pattern=""
+  allowed_pattern=""
+  case "$file" in
+    *.js|*.jsx|*.ts|*.tsx|*.java|*.c|*.cc|*.cpp|*.cxx|*.h|*.hpp|*.go|*.rs|*.swift|*.kt|*.kts|*.cs|*.php)
+      comment_pattern='^\+[[:space:]]*//[[:space:]]+'
+      allowed_pattern='^\+[[:space:]]*//[[:space:]]*(WHY|NOTE|TODO|RISK|ASSUMPTION|CONTEXT):'
+      ;;
+    *.py|*.rb)
+      comment_pattern='^\+[[:space:]]*#[[:space:]]+'
+      allowed_pattern='^\+[[:space:]]*#[[:space:]]*(WHY|NOTE|TODO|RISK|ASSUMPTION|CONTEXT):'
+      ;;
+    *)
+      continue
+      ;;
+  esac
+
+  bad_comments="$(git diff --cached -U0 -- "$file" \
+    | grep '^\+' \
+    | grep -v '^+++' \
+    | grep -E "$comment_pattern" \
+    | grep -Ev "$allowed_pattern" || true)"
+
+  if [[ -n "$bad_comments" ]]; then
+    echo "Comment format violation in $file" >&2
+    echo "$bad_comments" >&2
+    comment_errors=1
+  fi
+done <<<"$staged_files"
+
+if [[ "$comment_errors" -ne 0 ]]; then
+  echo "Commit blocked: use tagged comments (WHY:/NOTE:/TODO:/RISK:/ASSUMPTION:/CONTEXT:)." >&2
+  echo "See docs/COMMENT_FORMAT.md" >&2
+  exit 1
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Commit blocked: gitleaks is required but not installed." >&2
+  echo "Install with: brew install gitleaks" >&2
+  exit 1
+fi
+
+if ! gitleaks protect --staged --source . --no-banner --redact --log-level warn; then
+  echo "Commit blocked: gitleaks detected potential secrets in staged changes." >&2
+  exit 1
+fi

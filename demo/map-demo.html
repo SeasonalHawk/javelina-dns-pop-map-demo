@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Javelina Map Demo</title>
+    <style>
+      body{background:#0B1929;color:#E8ECF1;font-family:DM Sans,Segoe UI,Arial,sans-serif;margin:0;padding:20px}
+      .wrap{max-width:1000px;margin:0 auto}
+      #map{background:radial-gradient(ellipse at 50% 40%,#132B47 0%,#0B1929 70%);padding:12px;border-radius:8px}
+      .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:12px}
+      .card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:6px}
+      .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+      button{background:#132B47;color:#E8ECF1;border:1px solid rgba(255,255,255,0.04);padding:6px 10px;border-radius:6px;cursor:pointer}
+    </style>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1 style="margin:0 0 8px">Javelina Map — Demo</h1>
+      <div id="root"></div>
+    </div>
+
+    <script type="text/babel">
+      const {useState, useRef, useEffect} = React;
+
+      const LOCATIONS = [
+        { id: 1, city: "New York", country: "United States", continent: "North America", lat: 40.71, lng: -74.01 },
+        { id: 2, city: "Atlanta", country: "United States", continent: "North America", lat: 33.75, lng: -84.39 },
+        { id: 3, city: "Miami", country: "United States", continent: "North America", lat: 25.76, lng: -80.19 },
+        { id: 4, city: "Chicago", country: "United States", continent: "North America", lat: 41.88, lng: -87.63 },
+        { id: 5, city: "Dallas", country: "United States", continent: "North America", lat: 32.78, lng: -96.80 },
+        { id: 6, city: "Los Angeles", country: "United States", continent: "North America", lat: 34.05, lng: -118.24 },
+        { id: 7, city: "Silicon Valley", country: "United States", continent: "North America", lat: 37.39, lng: -122.08 },
+        { id: 8, city: "Seattle", country: "United States", continent: "North America", lat: 47.61, lng: -122.33 },
+        { id: 9, city: "Honolulu", country: "United States", continent: "North America", lat: 21.31, lng: -157.86 },
+        { id: 10, city: "Toronto", country: "Canada", continent: "North America", lat: 43.65, lng: -79.38 },
+        { id: 11, city: "Mexico City", country: "Mexico", continent: "North America", lat: 19.43, lng: -99.13 },
+        { id: 12, city: "São Paulo", country: "Brazil", continent: "South America", lat: -23.55, lng: -46.63 },
+        { id: 13, city: "Santiago", country: "Chile", continent: "South America", lat: -33.45, lng: -70.67 },
+        { id: 14, city: "London", country: "United Kingdom", continent: "Europe", lat: 51.51, lng: -0.13 },
+        { id: 15, city: "Amsterdam", country: "Netherlands", continent: "Europe", lat: 52.37, lng: 4.90 },
+        { id: 16, city: "Frankfurt", country: "Germany", continent: "Europe", lat: 50.11, lng: 8.68 },
+        { id: 17, city: "Paris", country: "France", continent: "Europe", lat: 48.86, lng: 2.35 },
+        { id: 18, city: "Madrid", country: "Spain", continent: "Europe", lat: 40.42, lng: -3.70 },
+        { id: 19, city: "Stockholm", country: "Sweden", continent: "Europe", lat: 59.33, lng: 18.07 },
+        { id: 20, city: "Warsaw", country: "Poland", continent: "Europe", lat: 52.23, lng: 21.01 },
+        { id: 21, city: "Tokyo", country: "Japan", continent: "Asia", lat: 35.68, lng: 139.69 },
+        { id: 22, city: "Osaka", country: "Japan", continent: "Asia", lat: 34.69, lng: 135.50 },
+        { id: 23, city: "Seoul", country: "South Korea", continent: "Asia", lat: 37.57, lng: 126.98 },
+        { id: 24, city: "Singapore", country: "Singapore", continent: "Asia", lat: 1.35, lng: 103.82 },
+        { id: 25, city: "Mumbai", country: "India", continent: "Asia", lat: 19.08, lng: 72.88 },
+        { id: 26, city: "Bangalore", country: "India", continent: "Asia", lat: 12.97, lng: 77.59 },
+        { id: 27, city: "Sydney", country: "Australia", continent: "Oceania", lat: -33.87, lng: 151.21 },
+        { id: 28, city: "Melbourne", country: "Australia", continent: "Oceania", lat: -37.81, lng: 144.96 },
+        { id: 29, city: "Tel Aviv", country: "Israel", continent: "Middle East", lat: 32.09, lng: 34.77 },
+        { id: 30, city: "Johannesburg", country: "South Africa", continent: "Africa", lat: -26.20, lng: 28.04 },
+      ];
+
+      const CONTINENT_COLORS = {
+        "North America": "#0D7C66",
+        "South America": "#E88D3F",
+        "Europe": "#2E75B6",
+        "Asia": "#D94F6B",
+        "Oceania": "#8B5CF6",
+        "Middle East": "#D4A843",
+        "Africa": "#E55D3A",
+      };
+
+      function mercatorX(lng,w){return ((lng+180)/360)*w}
+      function mercatorY(lat,h){const r=(lat*Math.PI)/180;const n=Math.log(Math.tan(Math.PI/4+r/2));return h/2-(n*h)/(2*Math.PI)}
+
+      function MapDemo(){
+        const [zoom,setZoom] = useState(1);
+        const [hover,setHover] = useState(null);
+        const W=800,H=450;
+
+        return (
+          <div>
+            <div className="toolbar">
+              <button onClick={()=>setZoom(z=>Math.max(1,z-0.5))}>−</button>
+              <div style={{minWidth:60,textAlign:'center',fontFamily:'Space Mono,monospace'}}>{zoom.toFixed(1)}x</div>
+              <button onClick={()=>setZoom(z=>Math.min(4,z+0.5))}>+</button>
+            </div>
+            <div id="map">
+              <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="400" style={{transform:`scale(${zoom})`,transformOrigin:'center'}}>
+                {[-60,-30,0,30,60].map(lat=>{
+                  const y=mercatorY(lat,H); return <line key={lat} x1={0} y1={y} x2={W} y2={y} stroke={'rgba(255,255,255,0.03)'} strokeWidth={0.5} />
+                })}
+                {[-150,-120,-90,-60,-30,0,30,60,90,120,150].map(lng=>{const x=mercatorX(lng,W); return <line key={lng} x1={x} y1={0} x2={x} y2={H} stroke={'rgba(255,255,255,0.03)'} strokeWidth={0.5} /> })}
+                {LOCATIONS.map(loc=>{const x=mercatorX(loc.lng,W);const y=mercatorY(loc.lat,H);const color=CONTINENT_COLORS[loc.continent]||'#999';const is=hover===loc.id; return (
+                  <g key={loc.id} onMouseEnter={()=>setHover(loc.id)} onMouseLeave={()=>setHover(null)} style={{cursor:'pointer'}}>
+                    <circle cx={x} cy={y} r={is?8:5} fill={color} opacity={0.18} />
+                    <circle cx={x} cy={y} r={is?5:3} fill={color} stroke="#0B1929" strokeWidth={1} />
+                    {is && (
+                      <g>
+                        <rect x={x+10} y={y-26} width={140} height={36} rx={6} fill="#132B47" stroke={color} strokeWidth={0.8} />
+                        <text x={x+18} y={y-10} fill="#F0F4F8" fontSize={12} fontWeight={700}>{loc.city}</text>
+                        <text x={x+18} y={y+4} fill="#6B8AAD" fontSize={10}>{loc.country} · {loc.continent}</text>
+                      </g>
+                    )}
+                  </g>
+                )})}
+              </svg>
+            </div>
+
+            <div className="list" style={{marginTop:12}}>
+              {LOCATIONS.map(l=> (
+                <div className="card" key={l.id} onMouseEnter={()=>setHover(l.id)} onMouseLeave={()=>setHover(null)}>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                    <div style={{width:10,height:10,borderRadius:6,background:CONTINENT_COLORS[l.continent]||'#888'}} />
+                    <div style={{fontWeight:700}}>{l.city}</div>
+                  </div>
+                  <div style={{color:'#5A7A9A',fontSize:13}}>{l.country}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(MapDemo));
+    </script>
+  </body>
+</html>

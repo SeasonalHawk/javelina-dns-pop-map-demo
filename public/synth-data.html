@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Javelina — Synth Data Test</title>
+    <style>
+      body{font-family:DM Sans,Segoe UI,Arial,sans-serif;background:#0B1929;color:#E8ECF1;margin:0;padding:20px}
+      .wrap{max-width:1100px;margin:0 auto}
+      h1{font-size:20px;margin:0 0 12px}
+      #map{width:100%;max-width:1000px;height:auto;background:radial-gradient(ellipse at 50% 40%,#132B47 0%,#0B1929 70%);border-radius:6px;padding:12px}
+      .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:12px}
+      .card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:6px}
+      a.back{color:#8BA4C0;font-size:13px;display:inline-block;margin-top:8px}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Javelina — Synth Data Test Page</h1>
+      <p style="color:#6B8AAD;margin:6px 0 12px">This page renders the synthesized LOCATIONS from the JSX as a plain HTML+SVG demo. Use this URL to verify data & rendering:</p>
+      <div id="map">
+        <svg id="svgMap" viewBox="0 0 800 450" width="100%" height="360" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="list" id="list"></div>
+
+      <a class="back" href="/">← Open app root</a>
+    </div>
+
+    <script>
+      const LOCATIONS = [
+  { id: 1, city: "New York", country: "United States", continent: "North America", lat: 40.71, lng: -74.01 },
+  { id: 2, city: "Atlanta", country: "United States", continent: "North America", lat: 33.75, lng: -84.39 },
+  { id: 3, city: "Miami", country: "United States", continent: "North America", lat: 25.76, lng: -80.19 },
+  { id: 4, city: "Chicago", country: "United States", continent: "North America", lat: 41.88, lng: -87.63 },
+  { id: 5, city: "Dallas", country: "United States", continent: "North America", lat: 32.78, lng: -96.80 },
+  { id: 6, city: "Los Angeles", country: "United States", continent: "North America", lat: 34.05, lng: -118.24 },
+  { id: 7, city: "Silicon Valley", country: "United States", continent: "North America", lat: 37.39, lng: -122.08 },
+  { id: 8, city: "Seattle", country: "United States", continent: "North America", lat: 47.61, lng: -122.33 },
+  { id: 9, city: "Honolulu", country: "United States", continent: "North America", lat: 21.31, lng: -157.86 },
+  { id: 10, city: "Toronto", country: "Canada", continent: "North America", lat: 43.65, lng: -79.38 },
+  { id: 11, city: "Mexico City", country: "Mexico", continent: "North America", lat: 19.43, lng: -99.13 },
+  { id: 12, city: "São Paulo", country: "Brazil", continent: "South America", lat: -23.55, lng: -46.63 },
+  { id: 13, city: "Santiago", country: "Chile", continent: "South America", lat: -33.45, lng: -70.67 },
+  { id: 14, city: "London", country: "United Kingdom", continent: "Europe", lat: 51.51, lng: -0.13 },
+  { id: 15, city: "Amsterdam", country: "Netherlands", continent: "Europe", lat: 52.37, lng: 4.90 },
+  { id: 16, city: "Frankfurt", country: "Germany", continent: "Europe", lat: 50.11, lng: 8.68 },
+  { id: 17, city: "Paris", country: "France", continent: "Europe", lat: 48.86, lng: 2.35 },
+  { id: 18, city: "Madrid", country: "Spain", continent: "Europe", lat: 40.42, lng: -3.70 },
+  { id: 19, city: "Stockholm", country: "Sweden", continent: "Europe", lat: 59.33, lng: 18.07 },
+  { id: 20, city: "Warsaw", country: "Poland", continent: "Europe", lat: 52.23, lng: 21.01 },
+  { id: 21, city: "Tokyo", country: "Japan", continent: "Asia", lat: 35.68, lng: 139.69 },
+  { id: 22, city: "Osaka", country: "Japan", continent: "Asia", lat: 34.69, lng: 135.50 },
+  { id: 23, city: "Seoul", country: "South Korea", continent: "Asia", lat: 37.57, lng: 126.98 },
+  { id: 24, city: "Singapore", country: "Singapore", continent: "Asia", lat: 1.35, lng: 103.82 },
+  { id: 25, city: "Mumbai", country: "India", continent: "Asia", lat: 19.08, lng: 72.88 },
+  { id: 26, city: "Bangalore", country: "India", continent: "Asia", lat: 12.97, lng: 77.59 },
+  { id: 27, city: "Sydney", country: "Australia", continent: "Oceania", lat: -33.87, lng: 151.21 },
+  { id: 28, city: "Melbourne", country: "Australia", continent: "Oceania", lat: -37.81, lng: 144.96 },
+  { id: 29, city: "Tel Aviv", country: "Israel", continent: "Middle East", lat: 32.09, lng: 34.77 },
+  { id: 30, city: "Johannesburg", country: "South Africa", continent: "Africa", lat: -26.20, lng: 28.04 },
+];
+
+      const CONTINENT_COLORS = {
+        "North America": "#0D7C66",
+        "South America": "#E88D3F",
+        "Europe": "#2E75B6",
+        "Asia": "#D94F6B",
+        "Oceania": "#8B5CF6",
+        "Middle East": "#D4A843",
+        "Africa": "#E55D3A",
+      };
+
+      function mercatorX(lng, w){return ((lng+180)/360)*w}
+      function mercatorY(lat, h){const latRad = (lat*Math.PI)/180; const mercN = Math.log(Math.tan(Math.PI/4 + latRad/2)); return h/2 - (mercN*h)/(2*Math.PI)}
+
+      document.addEventListener('DOMContentLoaded', ()=>{
+        const W=800, H=450;
+        const svg = document.getElementById('svgMap');
+
+        [-60,-30,0,30,60].forEach(lat=>{const y=mercatorY(lat,H); const l=document.createElementNS('http://www.w3.org/2000/svg','line'); l.setAttribute('x1',0); l.setAttribute('y1',y); l.setAttribute('x2',W); l.setAttribute('y2',y); l.setAttribute('stroke','rgba(255,255,255,0.03)'); l.setAttribute('stroke-width','0.5'); svg.appendChild(l)});
+        [-150,-120,-90,-60,-30,0,30,60,90,120,150].forEach(lng=>{const x=mercatorX(lng,W); const l=document.createElementNS('http://www.w3.org/2000/svg','line'); l.setAttribute('x1',x); l.setAttribute('y1',0); l.setAttribute('x2',x); l.setAttribute('y2',H); l.setAttribute('stroke','rgba(255,255,255,0.03)'); l.setAttribute('stroke-width','0.5'); svg.appendChild(l)});
+
+        LOCATIONS.forEach(loc=>{
+          const x = mercatorX(loc.lng,W);
+          const y = mercatorY(loc.lat,H);
+          const color = CONTINENT_COLORS[loc.continent] || '#999';
+          const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+          const glow = document.createElementNS('http://www.w3.org/2000/svg','circle'); glow.setAttribute('cx',x); glow.setAttribute('cy',y); glow.setAttribute('r',6); glow.setAttribute('fill',color); glow.setAttribute('opacity','0.14'); g.appendChild(glow);
+          const dot = document.createElementNS('http://www.w3.org/2000/svg','circle'); dot.setAttribute('cx',x); dot.setAttribute('cy',y); dot.setAttribute('r',3); dot.setAttribute('fill',color); dot.setAttribute('stroke','#0B1929'); dot.setAttribute('stroke-width','1'); g.appendChild(dot);
+          g.addEventListener('mouseenter',()=>{g.style.cursor='pointer';});
+          svg.appendChild(g);
+        });
+
+        const list = document.getElementById('list');
+        LOCATIONS.forEach(loc=>{
+          const d = document.createElement('div'); d.className='card'; d.innerHTML = `<strong style="color:#E0E8F0">${loc.city}</strong><div style="color:#5A7A9A;font-size:12px">${loc.country} · ${loc.continent}</div>`;
+          list.appendChild(d);
+        });
+      });
+    </script>
+  </body>
+</html>
